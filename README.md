@@ -32,7 +32,7 @@ Create a `.env` file at the project root:
 1. Paste your CV as Markdown into `data/cv.md`.
 2. Save a job posting as a text file in `data/postings/`,
    for example `data/postings/acme.txt`.
-3. Edit the candidate profile in the system prompt, in `src/agent.ts`.
+3. Edit the candidate profile in the system prompt, in `src/profile.ts`.
 4. Run the agent on that posting:
 
        npm run start -- data/postings/acme.txt

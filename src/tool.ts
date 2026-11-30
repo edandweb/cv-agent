@@ -1,4 +1,4 @@
-import { Anthropic } from "@anthropic-ai/sdk";
+import Anthropic from "@anthropic-ai/sdk";
 
 import { readFile } from "node:fs/promises";
 const CV_PATH = 'data/cv.md';
