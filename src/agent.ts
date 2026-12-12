@@ -1,14 +1,20 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { profile } from "./profile.js";
 import { readCv, readCVTool } from "./tool.js";
-import { assessmentSchema, AssessmentShape, parseAssessment } from "./assessment.js";
-import z from "zod";
+import { Assessment, assessmentSchema, parseAssessment } from "./assessment.js";
 
-export type Assessment = z.infer<typeof AssessmentShape>;
+const anthropicClient = new Anthropic({ maxRetries: 3, timeout: 60000 });
 
-const anthropicClient = new Anthropic();
+const logProgress = (message: string): void => {
+    if (process.env.CV_AGENT_VERBOSE) {
+        console.error(message);
+    }
+};
 
 export async function assessJobForCandidate(postingText: string): Promise<Assessment> {
+
+    let totalInputTokens = 0;
+    let totalOutputTokens = 0;
 
     const messages: Anthropic.MessageParam[] = [
         { role: "user", content: postingText }
@@ -24,6 +30,15 @@ export async function assessJobForCandidate(postingText: string): Promise<Assess
             tools: [readCVTool],
             output_config: { format: { type: "json_schema", schema: assessmentSchema } }
         });
+
+        totalInputTokens += response.usage.input_tokens;
+        totalOutputTokens += response.usage.output_tokens;
+
+        logProgress(
+            `Round ${i + 1}: ${response.stop_reason}, ` +
+            `in ${response.usage.input_tokens}, out ${response.usage.output_tokens}, ` +
+            `total in ${totalInputTokens}, total out ${totalOutputTokens}`
+        );
 
         const isUnexpectedStopReason = response.stop_reason !== "tool_use" && response.stop_reason !== "end_turn";
         if (isUnexpectedStopReason) {

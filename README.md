@@ -39,6 +39,13 @@ Create a `.env` file at the project root:
 
 The `data/` folder is git-ignored, so your CV and postings stay local.
 
+## Progress logs
+
+Set `CV_AGENT_VERBOSE=1` to print one line per round on the error stream,
+with the stop reason and the token usage:
+
+CV_AGENT_VERBOSE=1 npm run start -- data/postings/<file>.txt
+
 ## Roadmap
 
 - WhatsApp integration: receive job ads from groups

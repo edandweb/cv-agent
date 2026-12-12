@@ -10,12 +10,7 @@ export const AssessmentShape = z.object({
 
 export const assessmentSchema = z.toJSONSchema(AssessmentShape);
 
-export type Assessment = {
-    apply: boolean;
-    reason: string;
-    points_to_put_forward: string[];
-    gaps: string[];
-};
+export type Assessment = z.infer<typeof AssessmentShape>;
 
 export const parseAssessment = (response: Anthropic.Message): Assessment => {
     const textBlock = response.content.find((block) => block.type === "text");
