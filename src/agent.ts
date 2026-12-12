@@ -1,8 +1,10 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { profile } from "./profile.js";
 import { readCv, readCVTool } from "./tool.js";
-import { assessmentSchema, parseAssessment } from "./assessment.js";
-import type { Assessment } from "./assessment.js";
+import { assessmentSchema, AssessmentShape, parseAssessment } from "./assessment.js";
+import z from "zod";
+
+export type Assessment = z.infer<typeof AssessmentShape>;
 
 const anthropicClient = new Anthropic();
 

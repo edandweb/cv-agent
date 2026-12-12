@@ -1,16 +1,14 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { z } from "zod";
 
-export const assessmentSchema = {
-    type: "object",
-    properties: {
-        apply: { type: "boolean", description: "Whether the candidate should apply" },
-        gaps: { type: "array", items: { type: "string" }, description: "Requirements the CV does not support" },
-        reason: { type: "string", description: "Why the candidate should or should not apply, in two or three sentences." },
-        points_to_put_forward: { type: "array", items: { type: "string" }, description: "Experience from the CV that matches the posting's requirements, most relevant first" }
-    },
-    required: ["apply", "gaps", "reason", "points_to_put_forward"],
-    additionalProperties: false,
-} as const;
+export const AssessmentShape = z.object({
+    apply: z.boolean().describe("Whether the candidate should apply"),
+    gaps: z.array(z.string()).describe("Requirements the CV does not support"),
+    reason: z.string().describe("Why the candidate should or should not apply, in two or three sentences."),
+    points_to_put_forward: z.array(z.string()).describe("Experience from the CV that matches the posting's requirements, most relevant first")
+});
+
+export const assessmentSchema = z.toJSONSchema(AssessmentShape);
 
 export type Assessment = {
     apply: boolean;
@@ -24,5 +22,23 @@ export const parseAssessment = (response: Anthropic.Message): Assessment => {
     if (!textBlock) {
         throw new Error("No text block in the final response");
     }
-    return JSON.parse(textBlock.text) as Assessment;
+
+    let parsedAssessment: unknown;
+
+    try {
+        parsedAssessment = JSON.parse(textBlock.text);
+    } catch (error) {
+        throw new Error("Failed to parse assessment", {
+            cause: { error, content: response.content },
+        });
+    }
+
+    const result = AssessmentShape.safeParse(parsedAssessment);
+    if (!result.success) {
+        throw new Error("Parsed assessment does not match schema", {
+            cause: { issues: result.error.issues, content: response.content },
+        });
+    }
+
+    return result.data;
 };
