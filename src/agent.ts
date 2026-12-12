@@ -1,26 +1,10 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { profile } from "./profile.js";
 import { readCv, readCVTool } from "./tool.js";
-const assessmentSchema = {
-    type: "object",
-    properties: {
-        apply: { type: "boolean", description: "Whether the candidate should apply" },
-        gaps: { type: "array", items: { type: "string" }, description: "Requirements the CV does not support" },
-        reason: { type: "string", description: "Why the candidate should or should not apply, in two or three sentences." },
-        points_to_put_forward: { type: "array", items: { type: "string" }, description: "Experience from the CV that matches the posting's requirements, most relevant first" }
-    },
-    required: ["apply", "gaps", "reason", "points_to_put_forward"],
-    additionalProperties: false,
-} as const;
+import { assessmentSchema, parseAssessment } from "./assessment.js";
+import type { Assessment } from "./assessment.js";
+
 const anthropicClient = new Anthropic();
-
-type Assessment = {
-    apply: boolean;
-    reason: string;
-    points_to_put_forward: string[];
-    gaps: string[];
-};
-
 
 export async function assessJobForCandidate(postingText: string): Promise<Assessment> {
 
@@ -39,16 +23,13 @@ export async function assessJobForCandidate(postingText: string): Promise<Assess
             output_config: { format: { type: "json_schema", schema: assessmentSchema } }
         });
 
-        if (response.stop_reason !== "tool_use") {
-            if (response.stop_reason !== "end_turn") {
-                throw new Error(`Unexpected stop reason: ${response.stop_reason}`);
-            }
+        const isUnexpectedStopReason = response.stop_reason !== "tool_use" && response.stop_reason !== "end_turn";
+        if (isUnexpectedStopReason) {
+            throw new Error(`Unexpected stop reason: ${response.stop_reason}`);
+        }
 
-            const textBlock = response.content.find((block) => block.type === "text");
-            if (!textBlock) {
-                throw new Error("No text block in the final response");
-            }
-            return JSON.parse(textBlock.text) as Assessment;
+        if (response.stop_reason === "end_turn") {
+            return parseAssessment(response);
         }
 
         messages.push({ role: "assistant", content: response.content });
